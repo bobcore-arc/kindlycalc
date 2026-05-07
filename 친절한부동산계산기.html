@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>친절한 부동산계산기</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+  :root {
+    --orange:#FF6B2B; --orange-light:#FF8C55; --orange-dark:#CC4400;
+    --orange-bg:#FFF0E8; --orange-border:#FFD4B8;
+    --green:#2ECC9A; --green-bg:#E1F5EE; --green-border:#9FE1CB; --green-dark:#085041;
+    --red-bg:#FCEBEB; --red-border:#F7C1C1; --red-dark:#501313;
+    --yellow-bg:#FFF8E1; --yellow-border:#FFD54F;
+    --text:#1A1A1A; --text2:#666; --text3:#AAA;
+    --bg:#F8F7F4; --card:#FFF; --border:#E8E8E8; --border2:#ddd;
+    --radius:14px; --radius-sm:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:var(--bg);font-family:'Noto Sans KR',sans-serif;color:var(--text);overscroll-behavior:none;}
+  .app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+  /* HEADER */
+  .header{background:var(--orange);padding:16px 20px 14px;position:sticky;top:0;z-index:100;}
+  .header-top{display:flex;align-items:center;justify-content:space-between;}
+  .header-title{font-size:16px;font-weight:700;color:#fff;}
+  .header-sub{font-size:11px;color:rgba(255,255,255,0.8);margin-top:2px;}
+  .progress-bar{height:3px;background:rgba(255,255,255,0.3);border-radius:2px;margin-top:12px;overflow:hidden;}
+  .progress-fill{height:100%;background:#fff;border-radius:2px;transition:width 0.4s ease;}
+  .step-label{font-size:10px;color:rgba(255,255,255,0.7);margin-top:4px;}
+
+  /* SCREENS */
+  .screen{display:none;padding:20px;flex:1;}
+  .screen.active{display:block;}
+
+  /* QUESTION BLOCK */
+  .q-num{font-size:11px;color:var(--orange);font-weight:700;margin-bottom:4px;letter-spacing:0.5px;}
+  .q-title{font-size:17px;font-weight:700;color:var(--text);line-height:1.4;margin-bottom:8px;}
+  .q-hint{font-size:12px;color:var(--text2);background:#F5F5F3;border-radius:10px;padding:10px 12px;line-height:1.6;margin-bottom:16px;}
+  .q-hint strong{color:var(--green-dark);}
+
+  /* OPTIONS */
+  .option-grid{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+  .opt-btn{width:100%;padding:14px 16px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer;display:flex;align-items:center;gap:12px;transition:all 0.15s;text-align:left;}
+  .opt-btn:active{transform:scale(0.98);}
+  .opt-btn.selected{border-color:var(--orange);background:var(--orange-bg);}
+  .opt-icon{width:36px;height:36px;border-radius:50%;background:#F0F0EE;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .opt-btn.selected .opt-icon{background:#FFD4B8;}
+  .opt-label{flex:1;}
+  .opt-name{font-size:14px;font-weight:500;color:var(--text);}
+  .opt-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+  .opt-btn.selected .opt-name{color:var(--orange-dark);}
+  .opt-btn.selected .opt-sub{color:var(--orange);}
+
+  /* DATE INPUTS */
+  .date-group{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;}
+  .date-group:focus-within{border-color:var(--orange);}
+  .date-group-label{font-size:11px;color:var(--text2);margin-bottom:10px;font-weight:500;}
+  .date-parts{display:flex;align-items:flex-end;gap:0;}
+  .date-pw{display:flex;flex-direction:column;align-items:center;}
+  .date-pw.y{flex:2.2;}
+  .date-pw.md{flex:1;}
+  .date-part{border:none;outline:none;font-size:22px;font-weight:700;color:var(--text);background:#F5F5F3;border-radius:8px;text-align:center;padding:8px 4px;width:100%;font-family:'Noto Sans KR',sans-serif;}
+  .date-part:focus{background:var(--orange-bg);color:var(--orange-dark);}
+  .date-part::placeholder{color:#CCC;font-weight:400;font-size:18px;}
+  .date-hint{font-size:10px;color:var(--text3);margin-top:4px;}
+  .date-sep{font-size:22px;color:#CCC;padding:0 5px;padding-bottom:16px;}
+  .date-error{font-size:11px;color:#C0392B;margin-top:6px;display:none;}
+  .hold-info{font-size:12px;color:var(--orange);padding:6px 0;font-weight:500;}
+
+  /* PRICE INPUTS */
+  .price-group{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;}
+  .price-group:focus-within{border-color:var(--orange);}
+  .price-label{font-size:11px;color:var(--text2);margin-bottom:8px;font-weight:500;}
+  .price-row{display:flex;align-items:center;gap:6px;}
+  .price-input{border:none;outline:none;font-size:22px;font-weight:700;color:var(--text);background:transparent;flex:1;min-width:0;font-family:'Noto Sans KR',sans-serif;}
+  .price-unit{font-size:13px;color:var(--text3);flex-shrink:0;}
+  .price-balloon{font-size:12px;color:var(--green-dark);background:var(--green-bg);border:1px solid var(--green-border);border-radius:7px;padding:4px 10px;margin-top:6px;display:none;font-weight:500;}
+  .price-sub{font-size:10px;color:var(--text3);margin-top:5px;}
+
+  /* NAV */
+  .nav-row{display:flex;gap:8px;margin-top:20px;padding-bottom:20px;}
+  .btn-back{flex:0 0 auto;padding:14px 20px;background:transparent;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;color:var(--text2);cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
+  .btn-next{flex:1;padding:14px;background:var(--orange);border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:700;color:#fff;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:background 0.15s;}
+  .btn-next:active{background:var(--orange-dark);}
+  .btn-next:disabled{background:#DDD;color:#AAA;cursor:default;}
+
+  /* SUMMARY */
+  .sum-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+  .sum-title{font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.5px;margin-bottom:12px;}
+  .sum-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #F0F0F0;}
+  .sum-row:last-child{border-bottom:none;}
+  .sum-key{font-size:13px;color:var(--text2);}
+  .sum-val{font-size:13px;font-weight:700;color:var(--text);}
+
+  /* RESULT */
+  .total-card{background:var(--orange);border-radius:var(--radius);padding:22px;margin-bottom:14px;}
+  .total-label{font-size:12px;color:rgba(255,255,255,0.85);margin-bottom:4px;}
+  .total-amount{font-size:32px;font-weight:700;color:#fff;}
+  .total-sub{font-size:12px;color:rgba(255,255,255,0.75);margin-top:5px;}
+  .res-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px;}
+  .res-title{font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.5px;margin-bottom:12px;}
+  .res-row{display:flex;justify-content:space-between;align-items:flex-start;padding:7px 0;border-bottom:1px solid #F5F5F5;gap:8px;}
+  .res-row:last-child{border-bottom:none;}
+  .res-key{font-size:13px;color:var(--text2);}
+  .res-val{font-size:13px;font-weight:700;color:var(--text);text-align:right;}
+  .res-val.g{color:var(--green-dark);}
+  .res-val.r{color:#C0392B;}
+  .exempt-card{background:#EAF3DE;border:1.5px solid #C0DD97;border-radius:var(--radius);padding:22px;margin-bottom:14px;text-align:center;}
+  .exempt-title{font-size:16px;font-weight:700;color:#27500A;}
+  .exempt-sub{font-size:12px;color:#3B6D11;margin-top:6px;line-height:1.6;}
+  .warn-card{background:var(--red-bg);border:1.5px solid var(--red-border);border-radius:var(--radius);padding:22px;margin-bottom:14px;text-align:center;}
+  .warn-emoji{font-size:36px;margin-bottom:8px;}
+  .warn-title{font-size:17px;font-weight:700;color:var(--red-dark);line-height:1.4;}
+  .warn-sub{font-size:13px;color:#791F1F;margin-top:8px;line-height:1.6;}
+  .warn-box2{background:#F7C1C1;border-radius:8px;padding:12px 14px;margin-top:12px;font-size:12px;color:var(--red-dark);line-height:1.7;text-align:left;}
+  .battle-card{background:var(--yellow-bg);border:1.5px solid var(--yellow-border);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;}
+  .battle-title{font-size:11px;color:#7B5800;font-weight:700;margin-bottom:10px;}
+  .battle-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #FFE082;font-size:12px;}
+  .battle-row:last-child{border-bottom:none;}
+  .battle-key{color:#7B5800;}
+  .battle-val.win{font-weight:700;color:#C0392B;background:#FFCCBC;padding:2px 8px;border-radius:10px;}
+  .battle-val.lose{color:#AAA;}
+  .ground-card{background:var(--yellow-bg);border:1.5px solid var(--yellow-border);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;}
+  .ground-title{font-size:11px;color:#7B5800;font-weight:700;margin-bottom:10px;}
+  .ground-row{display:flex;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid #FFE082;font-size:12px;gap:8px;}
+  .ground-row:last-child{border-bottom:none;}
+  .ground-key{color:#7B5800;flex-shrink:0;}
+  .ground-val{font-weight:700;color:#5D4037;text-align:right;}
+  .edit-nav{margin-top:16px;}
+  .edit-label{font-size:11px;color:var(--text3);margin-bottom:8px;}
+  .edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .edit-btn{padding:11px 8px;background:var(--card);border:1.5px solid var(--border);border-radius:10px;font-size:12px;color:var(--text2);cursor:pointer;text-align:center;line-height:1.4;font-family:'Noto Sans KR',sans-serif;}
+  .edit-btn:active{background:var(--orange-bg);border-color:var(--orange);color:var(--orange-dark);}
+  .restart-btn{width:100%;padding:14px;background:transparent;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;color:var(--text2);cursor:pointer;margin-top:10px;font-family:'Noto Sans KR',sans-serif;}
+  .legal{font-size:10px;color:var(--text3);text-align:center;line-height:1.6;margin-top:10px;padding-bottom:20px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-title">친절한 부동산계산기</div>
+        <div class="header-sub">양도소득세를 쉽고 간편하게</div>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+    <div class="step-label" id="step-lbl">시작</div>
+  </div>
+
+  <!-- S1 주택수 -->
+  <div class="screen active" id="s1">
+    <div class="q-num">질문 1 / 5</div>
+    <div class="q-title">현재 보유하고 계신<br>주택은 몇 채인가요?</div>
+    <div class="q-hint">양도하는 주택을 포함한 전체 주택 수예요. 주택 수에 따라 세율이 달라져요.</div>
+    <div class="option-grid">
+      <button class="opt-btn" onclick="sel('houses','1',this)"><div class="opt-icon">🏠</div><div class="opt-label"><div class="opt-name">1채</div><div class="opt-sub">비과세 및 공제 혜택 가능</div></div></button>
+      <button class="opt-btn" onclick="sel('houses','2',this)"><div class="opt-icon">🏠</div><div class="opt-label"><div class="opt-name">2채</div><div class="opt-sub">조정지역 시 기본세율+20%p 중과 가능</div></div></button>
+      <button class="opt-btn" onclick="sel('houses','3+',this)"><div class="opt-icon">🏢</div><div class="opt-label"><div class="opt-name">3채 이상</div><div class="opt-sub">조정지역 시 기본세율+30%p 중과 가능</div></div></button>
+    </div>
+    <div class="nav-row"><button class="btn-next" id="n1" onclick="go(2)" disabled>다음 →</button></div>
+  </div>
+
+  <!-- S2 지역 -->
+  <div class="screen" id="s2">
+    <div class="q-num">질문 2 / 5</div>
+    <div class="q-title">파시는 주택이 조정대상지역에<br>있나요?</div>
+    <div class="q-hint">서울 대부분, 경기 일부가 포함돼요.<br><strong>1주택자라면 조정대상지역이라도 일반세율이 적용됩니다.</strong></div>
+    <div class="option-grid">
+      <button class="opt-btn" onclick="sel('adj','yes',this)"><div class="opt-icon">📍</div><div class="opt-label"><div class="opt-name">네, 조정대상지역이에요</div><div class="opt-sub">다주택자는 중과세율 적용</div></div></button>
+      <button class="opt-btn" onclick="sel('adj','no',this)"><div class="opt-icon">🗺️</div><div class="opt-label"><div class="opt-name">아니오, 비조정지역이에요</div><div class="opt-sub">일반 세율 적용</div></div></button>
+      <button class="opt-btn" onclick="sel('adj','unknown',this)"><div class="opt-icon">❓</div><div class="opt-label"><div class="opt-name">잘 모르겠어요</div><div class="opt-sub">비조정지역으로 계산할게요</div></div></button>
+    </div>
+    <div class="nav-row"><button class="btn-back" onclick="go(1)">이전</button><button class="btn-next" id="n2" onclick="go(3)" disabled>다음 →</button></div>
+  </div>
+
+  <!-- S3 날짜 -->
+  <div class="screen" id="s3">
+    <div class="q-num">질문 3 / 5</div>
+    <div class="q-title">주택 취득일과 양도일을<br>알려주세요</div>
+    <div class="q-hint">연도 4자리 입력 시 자동으로 다음 칸으로 이동해요.</div>
+    <div class="date-group">
+      <div class="date-group-label">취득일 (처음 산 날)</div>
+      <div class="date-parts">
+        <div class="date-pw y"><input class="date-part" id="by" inputmode="numeric" maxlength="4" placeholder="YYYY" oninput="dp(this,'bm',4)" onkeydown="bk(event,'')"><div class="date-hint">년</div></div>
+        <span class="date-sep">.</span>
+        <div class="date-pw md"><input class="date-part" id="bm" inputmode="numeric" maxlength="2" placeholder="MM" oninput="dp(this,'bd',2)" onkeydown="bk(event,'by')"><div class="date-hint">월</div></div>
+        <span class="date-sep">.</span>
+        <div class="date-pw md"><input class="date-part" id="bd" inputmode="numeric" maxlength="2" placeholder="DD" oninput="dp(this,null,2);cd()" onkeydown="bk(event,'bm')"><div class="date-hint">일</div></div>
+      </div>
+    </div>
+    <div class="date-group">
+      <div class="date-group-label">양도일 (파는 날)</div>
+      <div class="date-parts">
+        <div class="date-pw y"><input class="date-part" id="sy" inputmode="numeric" maxlength="4" placeholder="YYYY" oninput="dp(this,'sm',4)" onkeydown="bk(event,'')"><div class="date-hint">년</div></div>
+        <span class="date-sep">.</span>
+        <div class="date-pw md"><input class="date-part" id="sm" inputmode="numeric" maxlength="2" placeholder="MM" oninput="dp(this,'sd',2)" onkeydown="bk(event,'sy')"><div class="date-hint">월</div></div>
+        <span class="date-sep">.</span>
+        <div class="date-pw md"><input class="date-part" id="sd" inputmode="numeric" maxlength="2" placeholder="DD" oninput="dp(this,null,2);cd()" onkeydown="bk(event,'sm')"><div class="date-hint">일</div></div>
+      </div>
+    </div>
+    <div class="date-group">
+      <div class="date-group-label">입주일 (살기 시작한 날, 선택)</div>
+      <div class="date-parts">
+        <div class="date-pw y"><input class="date-part" id="iy" inputmode="numeric" maxlength="4" placeholder="YYYY" oninput="dp(this,'im',4)" onkeydown="bk(event,'')"><div class="date-hint">년</div></div>
+        <span class="date-sep">.</span>
+        <div class="date-pw md"><input class="date-part" id="im" inputmode="numeric" maxlength="2" placeholder="MM" oninput="dp(this,'id2',2)" onkeydown="bk(event,'iy')"><div class="date-hint">월</div></div>
+        <span class="date-sep">.</span>
+        <div class="date-pw md"><input class="date-part" id="id2" inputmode="numeric" maxlength="2" placeholder="DD" oninput="dp(this,null,2);cd()" onkeydown="bk(event,'im')"><div class="date-hint">일</div></div>
+      </div>
+      <div class="date-error" id="in-err">취득일~양도일 사이 날짜만 입력 가능해요.</div>
+    </div>
+    <div class="date-group">
+      <div class="date-group-label">퇴거일 (이사 나간 날, 선택)</div>
+      <div class="date-parts">
+        <div class="date-pw y"><input class="date-part" id="oy" inputmode="numeric" maxlength="4" placeholder="YYYY" oninput="dp(this,'om',4)" onkeydown="bk(event,'')"><div class="date-hint">년</div></div>
+        <span class="date-sep">.</span>
+        <div class="date-pw md"><input class="date-part" id="om" inputmode="numeric" maxlength="2" placeholder="MM" oninput="dp(this,'od',2)" onkeydown="bk(event,'oy')"><div class="date-hint">월</div></div>
+        <span class="date-sep">.</span>
+        <div class="date-pw md"><input class="date-part" id="od" inputmode="numeric" maxlength="2" placeholder="DD" oninput="dp(this,null,2);cd()" onkeydown="bk(event,'om')"><div class="date-hint">일</div></div>
+      </div>
+      <div class="date-error" id="out-err">취득일~양도일 사이 날짜만 입력 가능해요.</div>
+    </div>
+    <div class="hold-info" id="hinfo"></div>
+    <div class="nav-row"><button class="btn-back" onclick="go(2)">이전</button><button class="btn-next" id="n3" onclick="go(4)" disabled>다음 →</button></div>
+  </div>
+
+  <!-- S4 금액 -->
+  <div class="screen" id="s4">
+    <div class="q-num">질문 4 / 5</div>
+    <div class="q-title">금액을 입력해 주세요</div>
+    <div class="q-hint">만 원 단위로 입력해 주세요. 예) 5억 = 50000</div>
+    <div class="price-group">
+      <div class="price-label">양도가액 (파는 금액)</div>
+      <div class="price-row"><input type="text" class="price-input" id="sp" placeholder="0" inputmode="numeric" oninput="fp(this,'sb');cp()"><span class="price-unit">만원</span></div>
+      <div class="price-balloon" id="sb"></div>
+    </div>
+    <div class="price-group">
+      <div class="price-label">취득가액 (처음 산 금액)</div>
+      <div class="price-row"><input type="text" class="price-input" id="bp2" placeholder="0" inputmode="numeric" oninput="fp(this,'bb');cp()"><span class="price-unit">만원</span></div>
+      <div class="price-balloon" id="bb"></div>
+    </div>
+    <div class="price-group">
+      <div class="price-label">필요경비 (취등록세·중개수수료·인테리어 등)</div>
+      <div class="price-row"><input type="text" class="price-input" id="ep" placeholder="0" inputmode="numeric" oninput="fp(this,'eb');cp()"><span class="price-unit">만원</span></div>
+      <div class="price-balloon" id="eb"></div>
+    </div>
+    <div class="nav-row"><button class="btn-back" onclick="go(3)">이전</button><button class="btn-next" id="n4" onclick="go(5)" disabled>다음 →</button></div>
+  </div>
+
+  <!-- S5 확인 -->
+  <div class="screen" id="s5">
+    <div class="q-num">질문 5 / 5</div>
+    <div class="q-title">입력 내용을 확인해 주세요</div>
+    <div class="sum-card" id="sum-card"></div>
+    <div class="nav-row"><button class="btn-back" onclick="go(4)">수정하기</button><button class="btn-next" onclick="go(6)">계산하기 →</button></div>
+  </div>
+
+  <!-- S6 결과 -->
+  <div class="screen" id="s6">
+    <div id="result-area"></div>
+    <div class="edit-nav">
+      <div class="edit-label">🔧 조건 수정하기</div>
+      <div class="edit-grid">
+        <button class="edit-btn" onclick="go(1)">① 주택 수 변경</button>
+        <button class="edit-btn" onclick="go(2)">② 지역 변경</button>
+        <button class="edit-btn" onclick="go(3)">③ 날짜 변경</button>
+        <button class="edit-btn" onclick="go(4)">④ 금액 변경</button>
+      </div>
+    </div>
+    <button class="restart-btn" onclick="restart()">처음부터 다시 계산하기</button>
+    <div class="legal">본 계산기는 참고용이며, 실제 세액과 다를 수 있습니다.<br>정확한 세금은 세무사와 상담하세요.</div>
+  </div>
+</div>
+
+<script>
+const S={houses:null,adj:null,buyDate:null,sellDate:null,moveIn:null,moveOut:null,sellPrice:0,buyPrice:0,expenses:0};
+
+function go(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s'+n).classList.add('active');
+  const pct=n===6?100:((n-1)/5*100);
+  document.getElementById('prog').style.width=pct+'%';
+  document.getElementById('step-lbl').textContent=n===6?'계산 완료':(n===1?'시작':`${n-1}/5 완료`);
+  if(n===5)buildSum();
+  if(n===4)restoreBalloons();
+  if(n===6)calc();
+  window.scrollTo(0,0);
+}
+function sel(k,v,el){
+  S[k]=v;
+  el.closest('.option-grid').querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  if(k==='houses')document.getElementById('n1').disabled=false;
+  if(k==='adj')document.getElementById('n2').disabled=false;
+}
+function dp(el,nxt,max){el.value=el.value.replace(/\D/g,'');if(el.value.length>=max&&nxt)document.getElementById(nxt).focus();cd();}
+function bk(e,pid){if(e.key==='Backspace'&&e.target.value===''&&pid){e.preventDefault();const p=document.getElementById(pid);p.focus();p.setSelectionRange(p.value.length,p.value.length);}}
+function gds(y,m,d){const yv=document.getElementById(y).value,mv=(document.getElementById(m).value||'01').padStart(2,'0'),dv=(document.getElementById(d).value||'01').padStart(2,'0');return(yv.length===4&&+yv>1900)?`${yv}-${mv}-${dv}`:null;}
+function dday(a,b){return Math.round((new Date(b)-new Date(a))/86400000);}
+function fp(p){const r=p+1,s=new Date(p);const ref=new Date(r);ref.setDate(ref.getDate()+1);let yr=ref.getFullYear()-s.getFullYear(),mo=ref.getMonth()-s.getMonth();if(ref.getDate()<s.getDate())mo--;if(mo<0){yr--;mo+=12;}return{years:Math.max(0,yr),months:Math.max(0,mo),total:Math.max(0,yr*12+mo)};}
+
+function fullPeriod(s,e){
+  const ref=new Date(e);ref.setDate(ref.getDate()+1);
+  const base=new Date(s);
+  let yr=ref.getFullYear()-base.getFullYear(),mo=ref.getMonth()-base.getMonth();
+  if(ref.getDate()<base.getDate())mo--;
+  if(mo<0){yr--;mo+=12;}
+  yr=Math.max(0,yr);mo=Math.max(0,mo);
+  return{years:yr,months:mo,total:yr*12+mo};
+}
+function pLbl(p){if(!p)return'미입력';if(p.years===0)return`${p.months}개월`;if(p.months===0)return`만 ${p.years}년`;return`만 ${p.years}년 ${p.months}개월`;}
+
+function cd(){
+  const b=gds('by','bm','bd'),s=gds('sy','sm','sd'),mi=gds('iy','im','id2'),mo2=gds('oy','om','od');
+  S.buyDate=b;S.sellDate=s;
+  let iok=true,ook=true;
+  if(mi&&b&&s)iok=dday(b,mi)>=0&&dday(mi,s)>=0;
+  document.getElementById('in-err').style.display=!iok?'block':'none';
+  if(mo2&&b&&s)ook=dday(b,mo2)>=0&&dday(mo2,s)>=0;
+  document.getElementById('out-err').style.display=!ook?'block':'none';
+  S.moveIn=(mi&&iok)?mi:null;S.moveOut=(mo2&&ook)?mo2:null;
+  if(b&&s&&dday(b,s)>=0){
+    const hp=fullPeriod(b,s),lp=(S.moveIn&&S.moveOut)?fullPeriod(S.moveIn,S.moveOut):null;
+    document.getElementById('hinfo').textContent=`보유기간 ${pLbl(hp)}`+(lp?` | 거주기간 ${pLbl(lp)}`:'');
+    document.getElementById('n3').disabled=false;
+  }else{document.getElementById('hinfo').textContent='';document.getElementById('n3').disabled=true;}
+}
+
+function fmtPrice(el,bid){
+  const raw=el.value.replace(/\D/g,'');
+  el.value=raw?parseInt(raw).toLocaleString('ko-KR'):'';
+  const won=(parseInt(raw)||0)*10000,bl=document.getElementById(bid);
+  if(won>0){bl.textContent='→ '+wonLbl(won);bl.style.display='block';}else bl.style.display='none';
+}
+function fp(el,bid){fmtPrice(el,bid);}
+function wonLbl(w){const e=Math.floor(w/100000000),m=Math.floor((w%100000000)/10000);if(e>0&&m>0)return e+'억 '+m.toLocaleString()+'만원';if(e>0)return e+'억원';return m.toLocaleString()+'만원';}
+function gn(id){return parseInt((document.getElementById(id).value||'0').replace(/,/g,''))||0;}
+function cp(){document.getElementById('n4').disabled=!(gn('sp')>0&&gn('bp2')>0);}
+function fw(v){const e=Math.floor(v/100000000),m=Math.floor((v%100000000)/10000);if(e>0&&m>0)return e+'억 '+m.toLocaleString()+'만원';if(e>0)return e+'억원';if(m>0)return m.toLocaleString()+'만원';return v.toLocaleString()+'원';}
+
+function buildSum(){
+  const sp=gn('sp'),bp=gn('bp2'),ex=gn('ep');
+  S.sellPrice=sp*10000;S.buyPrice=bp*10000;S.expenses=ex*10000;
+  const hp=S.buyDate&&S.sellDate?fullPeriod(S.buyDate,S.sellDate):null;
+  const lp=(S.moveIn&&S.moveOut)?fullPeriod(S.moveIn,S.moveOut):null;
+  const ht={'1':'1채','2':'2채','3+':'3채 이상'}[S.houses]||'-';
+  const at=S.adj==='yes'?'조정대상지역':'비조정지역';
+  document.getElementById('sum-card').innerHTML=`
+    <div class="sum-title">입력 요약</div>
+    <div class="sum-row"><span class="sum-key">주택 수</span><span class="sum-val">${ht}</span></div>
+    <div class="sum-row"><span class="sum-key">지역</span><span class="sum-val">${at}</span></div>
+    <div class="sum-row"><span class="sum-key">보유기간</span><span class="sum-val">${hp?pLbl(hp):'-'}</span></div>
+    <div class="sum-row"><span class="sum-key">거주기간</span><span class="sum-val">${lp?pLbl(lp):'미입력'}</span></div>
+    <div class="sum-row"><span class="sum-key">양도가액</span><span class="sum-val">${fw(S.sellPrice)}</span></div>
+    <div class="sum-row"><span class="sum-key">취득가액</span><span class="sum-val">${fw(S.buyPrice)}</span></div>
+    <div class="sum-row"><span class="sum-key">필요경비</span><span class="sum-val">${fw(S.expenses)}</span></div>`;
+}
+
+function getLongRate(holdYrs,liveYrs,is1h){
+  if(!is1h){if(holdYrs<3)return{hr:0,lr:0,total:0};const r=Math.min((holdYrs-2)*0.04,0.30);return{hr:r,lr:0,total:r};}
+  const ht=[{y:10,r:.40},{y:9,r:.36},{y:8,r:.32},{y:7,r:.28},{y:6,r:.24},{y:5,r:.20},{y:4,r:.16},{y:3,r:.12},{y:2,r:0}];
+  const lt=[{y:10,r:.40},{y:9,r:.36},{y:8,r:.32},{y:7,r:.28},{y:6,r:.24},{y:5,r:.20},{y:4,r:.16},{y:3,r:.12},{y:2,r:.08}];
+  let hr=0,lr=0;
+  for(const t of ht){if(holdYrs>=t.y){hr=t.r;break;}}
+  if(holdYrs>=3){for(const t of lt){if(liveYrs>=t.y){lr=t.r;break;}}}
+  return{hr,lr,total:Math.min(hr+lr,.80)};
+}
+function getBaseRate(base){
+  const tbl=[{l:14000000,r:.06,d:0},{l:50000000,r:.15,d:1260000},{l:88000000,r:.24,d:5760000},{l:150000000,r:.35,d:15440000},{l:300000000,r:.38,d:19940000},{l:500000000,r:.40,d:25940000},{l:1000000000,r:.42,d:35940000},{l:Infinity,r:.45,d:65940000}];
+  for(const b of tbl)if(base<=b.l)return{rate:b.r,ded:b.d};
+  return{rate:.45,ded:65940000};
+}
+
+function calc(){
+  const sp=gn('sp'),bp=gn('bp2'),ex=gn('ep');
+  S.sellPrice=sp*10000;S.buyPrice=bp*10000;S.expenses=ex*10000;
+  const{sellPrice,buyPrice,expenses,buyDate,sellDate,moveIn,moveOut,houses,adj}=S;
+  if(!buyDate||!sellDate)return;
+  const hp=fullPeriod(buyDate,sellDate),lp=(moveIn&&moveOut)?fullPeriod(moveIn,moveOut):null;
+  const holdYrs=hp.years,liveYrs=lp?lp.years:0,holdMon=hp.total,liveMon=lp?lp.total:0;
+  const is1=houses==='1',isAdj=adj==='yes';
+  const LIMIT=1200000000;
+  const gain=sellPrice-buyPrice-expenses;
+
+  // 비과세
+  if(is1&&holdMon>=24&&liveMon>=24&&sellPrice<=LIMIT){
+    document.getElementById('result-area').innerHTML=`
+      <div class="exempt-card"><div class="exempt-title">🎉 비과세 대상입니다!</div><div class="exempt-sub">1세대 1주택 · 만 2년 이상 보유·거주 · 12억 이하<br>양도소득세가 없어요.</div></div>
+      <div class="res-card"><div class="res-title">비과세 조건 확인</div>
+        <div class="res-row"><span class="res-key">1주택 여부</span><span class="res-val g">✅ 충족</span></div>
+        <div class="res-row"><span class="res-key">보유기간 만 2년+</span><span class="res-val g">✅ ${pLbl(hp)}</span></div>
+        <div class="res-row"><span class="res-key">거주기간 만 2년+</span><span class="res-val g">✅ ${pLbl(lp)}</span></div>
+        <div class="res-row"><span class="res-key">양도가액 12억 이하</span><span class="res-val g">✅ ${fw(sellPrice)}</span></div>
+      </div>`;
+    return;
+  }
+  if(gain<=0){document.getElementById('result-area').innerHTML=`<div class="exempt-card"><div class="exempt-title">양도차익이 없어요</div><div class="exempt-sub">손실 발생 시 세금 없음.</div></div>`;return;}
+
+  let taxGain=gain;
+  const isHigh=is1&&sellPrice>LIMIT;
+  if(isHigh)taxGain=gain*(sellPrice-LIMIT)/sellPrice;
+
+  const lr2=getLongRate(holdYrs,liveYrs,is1);
+  let surcharge=0;
+  if(!is1&&isAdj){if(houses==='2')surcharge=0.20;if(houses==='3+')surcharge=0.30;}
+  let flatRate=null;
+  if(holdMon<12)flatRate=0.70;else if(holdMon<24)flatRate=0.60;
+  const applyLong=holdMon>=24&&(is1||(surcharge===0));
+  const longAmt=applyLong?Math.round(taxGain*lr2.total):0;
+  const income=taxGain-longAmt;
+  const taxBase=Math.max(0,income-2500000);
+  const{rate:baseRate,ded}=getBaseRate(taxBase);
+
+  let finalTax=0,rateLabel='',battleHTML='',flatWins=false;
+  if(flatRate!==null&&surcharge>0){
+    const taxFlat=Math.max(0,Math.round(taxBase*flatRate));
+    const taxSurcharge=Math.max(0,Math.round(taxBase*(baseRate+surcharge)-ded));
+    flatWins=taxFlat>=taxSurcharge;
+    finalTax=flatWins?taxFlat:taxSurcharge;
+    rateLabel=flatWins?`${flatRate*100}% 단기세율`:`기본세율+${surcharge*100}%p 중과`;
+    battleHTML=`<div class="battle-card"><div class="battle-title">⚖️ 세율 비교 — 더 큰 세액 적용</div>
+      <div class="battle-row"><span class="battle-key">단기세율 (${flatRate*100}%)</span><span class="battle-val ${flatWins?'win':'lose'}">${fw(Math.max(0,Math.round(taxBase*flatRate)))} ${flatWins?'← 적용':''}</span></div>
+      <div class="battle-row"><span class="battle-key">중과세율 (${(baseRate*100).toFixed(0)}%+${surcharge*100}%p)</span><span class="battle-val ${!flatWins?'win':'lose'}">${fw(Math.max(0,Math.round(taxBase*(baseRate+surcharge)-ded)))} ${!flatWins?'← 적용':''}</span></div>
+      </div>`;
+  } else if(flatRate!==null){
+    finalTax=Math.max(0,Math.round(taxBase*flatRate));
+    rateLabel=`${flatRate*100}% 단기세율`;
+  } else {
+    finalTax=Math.max(0,Math.round(taxBase*(baseRate+surcharge)-ded));
+    rateLabel=surcharge>0?`기본세율+${surcharge*100}%p 중과`:'기본세율';
+  }
+  const local=Math.round(finalTax*0.1);
+  const total=finalTax+local;
+  const finalRate=flatRate!==null&&flatWins?flatRate:(baseRate+surcharge);
+
+  let topCard='';
+  if(holdMon<24){
+    topCard=`<div class="warn-card"><div class="warn-emoji">🚨</div><div class="warn-title">지금 파시면 안 돼요!</div>
+      <div class="warn-sub">보유기간 <strong>${pLbl(hp)}</strong> — 만 2년 미만<br>단기세율이 적용돼요!</div>
+      <div class="warn-box2">• 만 2년 이상 보유 → 기본세율 적용<br>• 1주택 + 만 2년 거주 → 비과세!</div></div>`;
+  }
+
+  document.getElementById('result-area').innerHTML=`
+    ${topCard}
+    <div class="total-card">
+      <div class="total-label">예상 세금 합계</div>
+      <div class="total-amount">${fw(total)}</div>
+      <div class="total-sub">양도소득세 ${fw(finalTax)} + 지방소득세 ${fw(local)}</div>
+    </div>
+    ${battleHTML}
+    <div class="ground-card"><div class="ground-title">📋 세율 적용 근거</div>
+      <div class="ground-row"><span class="ground-key">주택·지역</span><span class="ground-val">${{'1':'1주택','2':'2주택','3+':'3주택+'}[houses]} · ${isAdj?'조정지역':'비조정지역'}</span></div>
+      <div class="ground-row"><span class="ground-key">보유기간</span><span class="ground-val">${pLbl(hp)}</span></div>
+      <div class="ground-row"><span class="ground-key">거주기간</span><span class="ground-val">${lp?pLbl(lp):'미입력'}</span></div>
+      <div class="ground-row"><span class="ground-key">세율 구분</span><span class="ground-val">${rateLabel}</span></div>
+      <div class="ground-row"><span class="ground-key">기본세율</span><span class="ground-val">${(baseRate*100).toFixed(0)}%</span></div>
+      ${surcharge>0?`<div class="ground-row"><span class="ground-key">중과율</span><span class="ground-val r">+${surcharge*100}%p</span></div>`:''}
+      <div class="ground-row"><span class="ground-key">장특공제</span><span class="ground-val">${applyLong?`${(lr2.total*100).toFixed(0)}% (보유${(lr2.hr*100).toFixed(0)}%+거주${(lr2.lr*100).toFixed(0)}%)`:'미적용'}</span></div>
+    </div>
+    <div class="res-card"><div class="res-title">계산 과정</div>
+      <div class="res-row"><span class="res-key">양도차익</span><span class="res-val">${fw(gain)}</span></div>
+      ${isHigh?`<div class="res-row"><span class="res-key">과세 양도차익 (고가주택)</span><span class="res-val">${fw(taxGain)}</span></div>`:''}
+      <div class="res-row"><span class="res-key">장기보유특별공제 (${(lr2.total*100).toFixed(0)}%)</span><span class="res-val">- ${fw(longAmt)}</span></div>
+      <div class="res-row"><span class="res-key">양도소득금액</span><span class="res-val">${fw(income)}</span></div>
+      <div class="res-row"><span class="res-key">기본공제 (250만원)</span><span class="res-val">- ${fw(2500000)}</span></div>
+      <div class="res-row"><span class="res-key">과세표준</span><span class="res-val">${fw(taxBase)}</span></div>
+      <div class="res-row"><span class="res-key">최종 세율</span><span class="res-val g">${(finalRate*100).toFixed(0)}%</span></div>
+      <div class="res-row"><span class="res-key">양도소득세</span><span class="res-val">${fw(finalTax)}</span></div>
+      <div class="res-row"><span class="res-key">지방소득세 (10%)</span><span class="res-val">${fw(local)}</span></div>
+    </div>`;
+}
+
+function restoreBalloons(){
+  [['sp','sb'],['bp2','bb'],['ep','eb']].forEach(([id,bid])=>{const el=document.getElementById(id);if(el&&el.value)fmtPrice(el,bid);});
+}
+function restart(){
+  Object.assign(S,{houses:null,adj:null,buyDate:null,sellDate:null,moveIn:null,moveOut:null,sellPrice:0,buyPrice:0,expenses:0});
+  document.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('selected'));
+  ['n1','n2','n3','n4'].forEach(id=>document.getElementById(id).disabled=true);
+  ['by','bm','bd','sy','sm','sd','iy','im','id2','oy','om','od','sp','bp2','ep'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  ['sb','bb','eb','in-err','out-err'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
+  document.getElementById('hinfo').textContent='';
+  go(1);
+}
+</script>
+</body>
+</html>
